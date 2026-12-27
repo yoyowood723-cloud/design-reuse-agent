@@ -1,6 +1,16 @@
-# RC 0.1 testing
-- 2026-12-27: Python unittest, 16 passed, including actual HTTP requests, local write token, evidence validation, review gate, duplicate rejection, audit events, search, persisted reuse and local-AI consent/name checks.
-- Python compile and JavaScript syntax checks passed.
-- Actual Chromium launch failed: executable wrapper exists but browser binary is missing. UI interaction and responsive appearance are not validated.
-- Optional local visual model: no inference performed; model quality and safety configuration pending. Deterministic classifications are not AI inference.
-- No real organization data, production deployment, team permissions or business results tested.
+# V0.1 测试版发布前验收
+
+验收日期：2026-12-27。仅使用独立候选源码及原创合成数据；未使用企业资料或原项目数据库。
+
+| 项目 | 实际结论 |
+|---|---|
+| Python 单元/集成测试 | 16/16 通过；含实际 HTTP、凭据、图片校验、审核门禁、查重、检索与重启持久化 |
+| 新启动器与真实 HTTP 全流程 | 通过：独立临时目录实际启动、网页资源与合成图片、采集、审核、入库、检索、完全重复拦截、复用及重启后记录保留（verify.py） |
+| Python 编译、JavaScript 语法 | 通过 |
+| 真实浏览器交互 | 阻塞：Chromium 启动器存在，但实际浏览器二进制缺失（/usr/lib/chromium/chromium not found）；未验证点击、预览、移动端布局 |
+| Ollama 本地模型预检 | 实际请求失败：当前环境未运行 Ollama，本地接口不可用 |
+| 真实视觉识别 | 未执行；不得以规则分类、模拟响应或接口预检替代 |
+| Mac/Windows 双击启动 | 启动脚本已提供；未在对应实体操作系统实测 |
+| 真实业务成效、团队权限、生产部署 | 未验证，不作承诺 |
+
+公开发布门禁：实际浏览器完整操作和真实本地视觉推理通过前，保持私有候选状态。详见 [操作和验收教程](QUICKSTART.md)。

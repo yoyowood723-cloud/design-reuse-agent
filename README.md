@@ -12,13 +12,16 @@ B端企业产品设计中，不同客户和场景不断产生标准组件无法�
 - 仅回环接口，默认不外发，不含第三方运行时依赖。模型功能需要用户明确授权，且须自行确保 Ollama 禁止云访问。
 - 暂不支持团队账号权限、正式语义检索、组件代码生成、真实业务价值验收。
 
-## 运行
-Python 3.10+（无需 pip）。Mac 解压后终端运行：
-```sh
-python3 app.py
-```
-打开 http://127.0.0.1:8765。数据在 local-data/，请勿提交到 Git。测试：`python3 -m unittest discover -s tests -v`。可选浏览器测试需要已有 Playwright 和 Chromium；参见 tests/browser_smoke.py。
-默认规则流程不需要模型或付费 API。可选 AI 入口仅向本机 127.0.0.1:11434 提交明确授权的截图；使用前请确保本机 Ollama 关闭云功能且模型为本地视觉模型，本版本未验证真实推理。不要上传公司内部数据。
+## 3 分钟上手（不需要 AI 接口）
+1. 下载仓库 ZIP，解压。
+2. 安装 [Python 3.10+](https://www.python.org/downloads/)（无需安装 pip 依赖）。
+3. Mac 双击 `启动.command`；Windows 双击 `启动-Windows.bat`；也可在解压目录运行 `python3 launch.py`（Windows：`py -3 launch.py`）。
+4. 浏览器自动打开。点击「载入原创示例」→ 保存 → 审核 → 入库 → 检索 → 记录复用。
+
+**[完整操作教程与模型接口配置](docs/QUICKSTART.md)** · [验收情况](docs/TEST_STATUS.md)
+
+默认无需付费、API Key 或模型下载。可选本机视觉识别：先安装 Ollama 和本地视觉模型，禁用云功能，再在待审核记录中检测接口并授权识别。模型接口固定为 `http://127.0.0.1:11434`，不支持远程 API。真实模型识别与浏览器交互仍待实机验收，详见验收文档。数据保存在 `local-data/`；不要上传公司资料。
+
 ## 作品集 / 知识资产 / 需求渠道
 - [产品案例](docs/PRODUCT_CASE.md)：问题、设计决策、可演示闭环、验收边界
 - [知识资产方法](docs/KNOWLEDGE.md)：可复用资产的结构与治理

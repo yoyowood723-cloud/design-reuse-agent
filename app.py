@@ -23,6 +23,35 @@ def image(s):
     ok=(m[1]=="png" and b.startswith(b"\x89PNG\r\n\x1a\n")) or (m[1]=="jpeg" and b.startswith(b"\xff\xd8\xff")) or (m[1]=="webp" and b[:4]==b"RIFF" and b[8:12]==b"WEBP")
     if not ok or len(b)>5_000_000:raise ValueError("图片类型或大小不合法")
     return s,hashlib.sha256(b).hexdigest()
+def ollama_request(path, payload=None, timeout=5):
+    """Fixed loopback endpoint; no API key, remote host, redirect, or automatic download."""
+    conn=http.client.HTTPConnection("127.0.0.1",11434,timeout=timeout)
+    try:
+        conn.request("GET" if payload is None else "POST",path,
+                     None if payload is None else json.dumps(payload).encode(),
+                     {"Content-Type":"application/json"})
+        response=conn.getresponse()
+        if response.status!=200:raise ValueError("本地 Ollama 接口返回 "+str(response.status))
+        result=json.loads(response.read(1_000_001))
+        if not isinstance(result,dict):raise ValueError("接口格式错误")
+        return result
+    except (OSError,http.client.HTTPException,ValueError) as e:
+        raise ValueError("本地 Ollama 请求失败：请确认服务已启动、模型已安装；可继续使用规则模式。") from e
+    finally:conn.close()
+
+def check_model(name):
+    model=clean(name,100)
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]+",model) or "cloud" in model.lower():
+        raise ValueError("请输入本机已安装的非云模型名称，例如 qwen3-vl:2b-instruct")
+    models=ollama_request("/api/tags").get("models",[])
+    match=next((m for m in models if isinstance(m,dict) and model in (m.get("name"),m.get("model"))),None)
+    if not match or not match.get("size",0) or match.get("remote_model") or match.get("remote_host"):
+        raise ValueError("未找到本机模型；请先安装本地视觉模型并填写 ollama list 显示的完整名称")
+    detail=ollama_request("/api/show",{"model":model})
+    if detail.get("remote_model") or detail.get("remote_host") or "vision" not in detail.get("capabilities",[]):
+        raise ValueError("该模型未通过本地视觉能力预检，请更换支持图片的本机模型")
+    return {"model":model,"endpoint":"http://127.0.0.1:11434","vision":True,"note":"接口预检通过；尚未执行视觉推理，请确认已关闭 Ollama 云功能"}
+
 class Store:
     def __init__(self,path):
         self.path=path
@@ -68,19 +97,15 @@ CREATE TABLE IF NOT EXISTS reuses(id INTEGER PRIMARY KEY,design_id INTEGER,scena
         if not r["evidence"]:raise ValueError("缺少视觉证据")
         prompt="分析用户授权的设计截图与说明。只输出 JSON 对象 category (字符串), tags (逗号分隔字符串), observations (字符串), uncertainties (字符串)。仅提出候选，不推断不可见交互或价值。说明："+r["description"]
         payload=json.dumps({"model":model,"prompt":prompt,"images":[r["evidence"].split(",",1)[1]],"stream":False,"format":"json"}).encode()
-        conn=http.client.HTTPConnection("127.0.0.1",11434,timeout=45)
+        check_model(model)
         try:
-            conn.request("POST","/api/generate",payload,{"Content-Type":"application/json"})
-            response=conn.getresponse()
-            if response.status!=200:raise ValueError("本地模型返回错误 "+str(response.status))
-            result=json.loads(response.read(1_000_001))
+            result=ollama_request("/api/generate",json.loads(payload),timeout=120)
             candidate=json.loads(result["response"])
             if not isinstance(candidate,dict):raise ValueError("模型结构错误")
             out={k:clean(candidate[k],2000 if k in ("observations","uncertainties") else 200) for k in ("category","tags","observations","uncertainties")}
             if not out["category"]:raise ValueError("分类缺失")
-        except (OSError,http.client.HTTPException,KeyError,TypeError,ValueError) as e:
-            raise ValueError("本地视觉识别失败；原记录未被改写，请检查本地模型与接口") from e
-        finally:conn.close()
+        except (KeyError,TypeError,ValueError) as e:
+            raise ValueError("本地视觉识别失败；原记录未被改写，请检查本地模型与接口，或继续手工审核") from e
         with self.db() as c:
             c.execute("BEGIN IMMEDIATE")
             if self.get(c,i)["status"]=="approved":raise ValueError("已审核资产不可改写")
@@ -118,6 +143,7 @@ def make_server(store,port=8765):
                 if p.path in ("/","/style.css","/app.js"):
                     f={"/":"index.html","/style.css":"style.css","/app.js":"app.js"}[p.path];self.send(200,(ROOT/"web"/f).read_bytes(),{"index.html":"text/html; charset=utf-8","style.css":"text/css","app.js":"application/javascript"}[f]);return
                 if p.path=="/api/session":self.send(200,{"token":token});return
+                if p.path=="/example.png":self.send(200,(ROOT/"examples"/"synthetic-workflow.png").read_bytes(),"image/png");return
                 if p.path=="/api/designs":self.send(200,store.list(q.get("q",[""])[0],q.get("status",["all"])[0]));return
                 if re.fullmatch(r"/api/designs/\d+",p.path):self.send(200,store.detail(int(p.path.split("/")[-1])));return
                 self.send(404,{"error":"未找到"})
@@ -133,7 +159,8 @@ def make_server(store,port=8765):
                 d=json.loads(self.rfile.read(n))
                 if not isinstance(d,dict):raise ValueError("需要JSON对象")
                 p=urlsplit(self.path).path
-                if p=="/api/designs":out=store.capture(d)
+                if p=="/api/model-check":out=check_model(d.get("model",""))
+                elif p=="/api/designs":out=store.capture(d)
                 elif re.fullmatch(r"/api/designs/\d+/(review|reuse|ai)",p):
                     _,_,_,i,a=p.split("/");out={"review":store.review,"reuse":store.reuse,"ai":store.ai_suggest}[a](int(i),d)
                 else:self.send(404,{"error":"未找到"});return
