@@ -12,4 +12,4 @@ Capture evidence and a short statement, propose categories, identify related evi
 ## Demo walkthrough
 Use an original synthetic screenshot: capture an example task recovery pattern, check its suggested category, approve with review notes, retrieve with a keyword and record a second synthetic scenario. The demo illustrates mechanics, not actual business savings. 
 ## Roadmap / limitations
-RC 0.1 covers the local loop using deterministic classification; optional local AI adapter needs actual model validation. Enterprise roles, semantic retrieval and separately tested components are roadmap items. Real-world accuracy, adoption and savings are not measured.
+V0.1 covers the local loop using deterministic classification and optional local AI suggestions. The owner confirmed browser workflow and screenshot recognition on 2026-12-27; detailed inference logs and accuracy are not independently verified. Enterprise roles, semantic retrieval and separately tested components are roadmap items. Real-world accuracy, adoption and savings are not measured.
