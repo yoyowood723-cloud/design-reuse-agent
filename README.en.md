@@ -1,0 +1,2 @@
+# Design Reuse Agent
+Turn one-off, customer-specific enterprise design solutions into reviewed, searchable, reusable organizational design knowledge. Capture evidence and intent, suggest categories and related designs, require human approval, then retrieve approved patterns and record reuse. Keep innovative patterns separate from mandatory design standards. This independent local RC is a functional prototype; enterprise AI recognition and real-world business impact are not yet validated. See README.md for setup and the full product case.
